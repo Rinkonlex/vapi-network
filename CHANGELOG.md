@@ -12,6 +12,12 @@ sentence under it is the summary shown on the
 
 ## Unreleased
 
+### Fixed
+
+- `examples/wallets.ts` no longer asks for a per-wallet passphrase that vault
+  accounts ignore, and no longer tells the reader to unlock one wallet with
+  `vapi unlock --wallet <name>`, which opens the whole device vault instead.
+
 ## 0.18.0 - 2026-12-04
 
 Reward pools gain a claim cutoff, claim times and evidence downloads, and pool claims, payouts and funding wait for vAPI to index them.

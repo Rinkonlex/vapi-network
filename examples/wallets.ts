@@ -3,15 +3,17 @@
  * capped wallet for an agent, and re-cap an existing one.
  *
  * Run it with `pnpm example:wallets -- agent-demo`. Nothing here prints a
- * secret: `create` returns a recovery phrase, and this example deliberately
- * shows the user where to read it instead of writing it to a terminal an agent
- * may be watching.
+ * secret: `create` returns the vault's recovery phrase, and this example
+ * deliberately shows the user where to read it instead of writing it to a
+ * terminal an agent may be watching.
+ *
+ * Accounts created here live in the device vault and share its single
+ * recovery phrase; they take no per-wallet passphrase.
  */
 import {
   WalletStore,
   formatUsdc,
   getVapiPaths,
-  resolvePassphrase,
   usdToAtomic,
 } from "@vapi-network/core";
 
@@ -40,14 +42,19 @@ for (const wallet of await store.list()) {
 if (store.has(name)) {
   console.log(`\nWallet ${name} already exists; lowering its caps instead of creating it.`);
 } else {
-  console.log(`\nCreating wallet ${name}. Choose a passphrase for it:`);
-  const { passphrase } = await resolvePassphrase(name, { confirm: true });
-  const created = await store.create(name, passphrase, {
+  // Vault accounts share the vault's single recovery phrase and take no
+  // per-wallet passphrase: `create` ignores the passphrase argument, so
+  // there is nothing to choose here. Back the phrase up with `vapi backup`
+  // after creating the wallet.
+  console.log(`\nCreating wallet ${name}.`);
+  const created = await store.create(name, "", {
     label: "created by examples/wallets.ts",
     spendCaps: { perCallAtomic: String(usdToAtomic(0.05)), perDayAtomic: String(usdToAtomic(1)) },
   });
   console.log(`Created ${created.name} at ${created.account.address}.`);
-  console.log(`Write its recovery phrase down with: vapi backup --wallet ${created.name}`);
+  console.log(
+    `Write the vault recovery phrase down with: vapi backup --account ${created.name}`,
+  );
 }
 
 // Caps belong to the wallet, so an agent's allowance is independent of yours.
@@ -60,4 +67,7 @@ console.log(
     BigInt(capped.spendCaps.perDayAtomic),
   )} per day.`,
 );
-console.log(`Unlock it for an agent with: vapi unlock --wallet ${name}`);
+// Vault accounts have no per-wallet unlock: `vapi vault unlock` opens the
+// whole device vault for 8 hours, and only matters while the vault is
+// password-protected (see `vapi vault protect`).
+console.log("If the vault is password-protected, open it with: vapi vault unlock");
